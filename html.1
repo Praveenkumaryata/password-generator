@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nova — Password Generator</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7dd3fc; --accent-2:#60a5fa;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:linear-gradient(180deg,#081025 0%, #071122 100%); color:#e6eef6; min-height:100vh; padding:28px;}
+    .container{max-width:900px;margin:0 auto}
+    header{display:flex;gap:16px;align-items:center; margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .sub{color:var(--muted); font-size:13px}
+    .card{background:var(--card); padding:16px;border-radius:12px; box-shadow: 0 6px 18px rgba(2,6,23,0.6);}
+    .row{display:flex;gap:12px;align-items:center}
+    .col{display:flex;flex-direction:column;gap:8px}
+    label{font-size:13px;color:var(--muted)}
+    input[type="range"]{width:100%}
+    input[type="number"], input[type="text"]{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+    button{background:linear-gradient(90deg,var(--accent),var(--accent-2)); border:none; color:#042433; font-weight:700; padding:8px 12px; border-radius:10px; cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06); color:var(--muted); font-weight:600}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .muted{color:var(--muted)}
+    .pw-box{display:flex;gap:8px;align-items:center}
+    .pw-display{flex:1;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);font-family:monospace;word-break:break-all}
+    .strength{height:10px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,0.03)}
+    .strength > i{display:block;height:100%;width:0}
+    .legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+    .footer-note{color:var(--muted);font-size:13px;margin-top:10px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:13px}
+    @media (max-width:700px){header{flex-direction:column;align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Password Generator</h1>
+        <div class="sub">Create strong, memorable or custom passwords — copy, export, or generate multiple at once.</div>
+      </div>
+      <div style="margin-left:auto" class="controls">
+        <button id="generateBtn">Generate</button>
+        <button id="copyBtn" class="ghost">Copy</button>
+        <button id="downloadBtn" class="ghost">Download .txt</button>
+      </div>
+    </header>
+
+    <main class="card">
+      <div class="row" style="gap:18px;align-items:flex-start">
+        <div style="flex:1">
+
+          <div class="col">
+            <label for="length">Password length: <span id="lenLabel">16</span></label>
+            <input type="range" id="length" min="4" max="128" value="16" />
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="row" style="gap:10px;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="upper" checked /> Uppercase (A-Z)</label>
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="lower" checked /> Lowercase (a-z)</label>
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="numbers" checked /> Numbers (0-9)</label>
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="symbols" checked /> Symbols (!@#...)</label>
+            <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="noSimilar" /> Avoid similar (i l 1 O 0)</label>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="row">
+            <div style="flex:1">
+              <label for="pattern" class="muted">Optional pattern (use ? for random char, e.g. My?ord?2025)</label>
+              <input type="text" id="pattern" placeholder="Leave blank for fully-random" />
+            </div>
+            <div style="width:140px">
+              <label class="muted">Amount to generate</label>
+              <input type="number" id="amount" value="1" min="1" max="50" />
+            </div>
+          </div>
+
+          <div style="height:14px"></div>
+
+          <div style="display:flex;gap:10px;align-items:center">
+            <button id="advBtn" class="ghost">Advanced options</button>
+            <div class="muted">Use pattern OR random. Pattern chars replaced by random choices.</div>
+          </div>
+
+          <div style="height:16px"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="chip">Pronounceable? <span class="muted">(not exact)</span></div>
+            <div class="chip">Use symbols for extra strength</div>
+            <div class="chip">Avoid reusing site passwords</div>
+          </div>
+
+        </div>
+
+        <aside style="width:380px">
+          <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center">
+            <div style="flex:1">
+              <label class="muted">Generated password(s)</label>
+              <div class="pw-box">
+                <div id="pwDisplay" class="pw-display">—</div>
+              </div>
+            </div>
+            <div style="width:120px;text-align:right">
+              <div class="muted small">Strength</div>
+              <div class="strength" aria-hidden="true"><i id="strengthBar"></i></div>
+              <div class="legend"><span id="strengthText">—</span><span class="muted">0-100</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top:8px">
+            <label class="muted">Recent passwords (local)</label>
+            <div id="recent" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+          </div>
+
+          <div style="margin-top:12px" class="muted small">Tip: Click Copy to copy the top password. Use Download to save all generated passwords to a .txt file.</div>
+        </aside>
+      </div>
+    </main>
+
+    <div style="height:10px"></div>
+    <div class="footer-note">Built for friends — safe, client-side only. No server, nothing sent anywhere. You can host this on GitHub Pages.</div>
+  </div>
+
+  <script>
+    // Password Generator Logic
+    const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+    const NUMS = '0123456789';
+    const SYMBOLS = '!@#$%^&*()-_=+[]{}|;:,.<>?/~`';
+    const SIMILAR = new Set(['i','l','1','L','o','0','O']);
+
+    const lenEl = document.getElementById('length');
+    const lenLabel = document.getElementById('lenLabel');
+    const upperEl = document.getElementById('upper');
+    const lowerEl = document.getElementById('lower');
+    const numsEl = document.getElementById('numbers');
+    const symsEl = document.getElementById('symbols');
+    const noSimilarEl = document.getElementById('noSimilar');
+    const patternEl = document.getElementById('pattern');
+    const amountEl = document.getElementById('amount');
+    const generateBtn = document.getElementById('generateBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const pwDisplay = document.getElementById('pwDisplay');
+    const recentEl = document.getElementById('recent');
+    const strengthBar = document.getElementById('strengthBar');
+    const strengthText = document.getElementById('strengthText');
+
+    function buildCharset(){
+      let s = '';
+      if(upperEl.checked) s += UPPER;
+      if(lowerEl.checked) s += LOWER;
+      if(numsEl.checked) s += NUMS;
+      if(symsEl.checked) s += SYMBOLS;
+      if(noSimilarEl.checked){
+        s = [...s].filter(ch=> !SIMILAR.has(ch)).join('');
+      }
+      return s;
+    }
+
+    function randomChoice(str){
+      if(!str || str.length===0) return '';
+      return str[Math.floor(Math.random()*str.length)];
+    }
+
+    function generateOne(len, charset, pattern){
+      if(pattern && pattern.trim().length>0){
+        // replace ? with random chars from selected charset
+        let out = '';
+        for(let ch of pattern){
+          if(ch === '?') out += randomChoice(charset) || '';
+          else out += ch;
+        }
+        // if pattern contains fewer randoms than requested length, pad
+        if(out.length < len){
+          while(out.length < len) out += randomChoice(charset) || '';
+        }
+        // if longer, truncate
+        return out.slice(0, len);
+      }
+      // fully random
+      let out = '';
+      for(let i=0;i<len;i++) out += randomChoice(charset) || '';
+      return out;
+    }
+
+    function scorePassword(pw){
+      // crude but practical scoring
+      let score = 0;
+      if(pw.length >= 8) score += Math.min(40, pw.length*2);
+      const hasLower = /[a-z]/.test(pw);
+      const hasUpper = /[A-Z]/.test(pw);
+      const hasNum = /[0-9]/.test(pw);
+      const hasSym = /[^A-Za-z0-9]/.test(pw);
+      const variety = [hasLower, hasUpper, hasNum, hasSym].filter(Boolean).length;
+      score += variety * 15;
+      // penalize repeated sequences
+      if(/(.)\1{2,}/.test(pw)) score -= 10;
+      // penalize common patterns
+      const lower = pw.toLowerCase();
+      const commons = ['password','1234','qwerty','admin','letmein'];
+      for(const c of commons) if(lower.includes(c)) score -= 20;
+      return Math.max(0, Math.min(100, score));
+    }
+
+    function renderStrength(pw){
+      const s = scorePassword(pw);
+      strengthBar.style.width = s + '%';
+      if(s < 40){ strengthBar.style.background = '#ef4444'; strengthText.textContent = 'Weak'; }
+      else if(s < 70){ strengthBar.style.background = '#f59e0b'; strengthText.textContent = 'Okay'; }
+      else { strengthBar.style.background = '#10b981'; strengthText.textContent = 'Strong'; }
+    }
+
+    function saveRecent(pw){
+      if(!pw) return;
+      try{
+        const key = 'pwgen_recent_v1';
+        const raw = localStorage.getItem(key); const arr = raw? JSON.parse(raw):[];
+        arr.unshift({pw, ts: Date.now()});
+        const uniq = [];
+        for(const it of arr){ if(!uniq.find(u=>u.pw===it.pw)) uniq.push(it); if(uniq.length>=10) break; }
+        localStorage.setItem(key, JSON.stringify(uniq));
+      }catch(e){console.warn(e)}
+    }
+
+    function loadRecent(){
+      try{
+        const raw = localStorage.getItem('pwgen_recent_v1'); if(!raw) return [];
+        return JSON.parse(raw);
+      }catch(e){return []}
+    }
+
+    function renderRecent(){
+      const arr = loadRecent();
+      recentEl.innerHTML = '';
+      if(arr.length===0){ recentEl.innerHTML = '<div class="muted">No recent passwords</div>'; return; }
+      for(const it of arr){
+        const d = document.createElement('div'); d.className='row'; d.style.justifyContent='space-between';
+        const left = document.createElement('div'); left.textContent = it.pw; left.style.fontFamily='monospace'; left.style.fontSize='13px'; left.style.wordBreak='break-all';
+        const right = document.createElement('div');
+        const cbtn = document.createElement('button'); cbtn.textContent='Copy'; cbtn.className='ghost'; cbtn.style.marginRight='6px';
+        cbtn.addEventListener('click', ()=>{ navigator.clipboard.writeText(it.pw); alert('Copied'); });
+        const del = document.createElement('button'); del.textContent='Delete'; del.className='ghost';
+        del.addEventListener('click', ()=>{
+          const rem = loadRecent().filter(x=> x.pw !== it.pw);
+          localStorage.setItem('pwgen_recent_v1', JSON.stringify(rem)); renderRecent();
+        });
+        right.appendChild(cbtn); right.appendChild(del);
+        d.appendChild(left); d.appendChild(right);
+        recentEl.appendChild(d);
+      }
+    }
+
+    // generate action
+    function generate(){
+      const len = Number(lenEl.value);
+      const charset = buildCharset();
+      if(!charset){ alert('Please enable at least one character set (uppercase/lowercase/numbers/symbols)'); return; }
+      const amount = Math.min(50, Math.max(1, Number(amountEl.value) || 1));
+      const pattern = patternEl.value;
+      const out = [];
+      for(let i=0;i<amount;i++){
+        const pw = generateOne(len, charset, pattern);
+        out.push(pw);
+        saveRecent(pw);
+      }
+      const first = out[0] || '';
+      pwDisplay.textContent = out.join('\n');
+      renderStrength(first);
+      renderRecent();
+      // store last generated set to allow download
+      window._lastGenerated = out;
+    }
+
+    // copy
+    copyBtn.addEventListener('click', ()=>{
+      const txt = (window._lastGenerated && window._lastGenerated.length>0) ? window._lastGenerated[0] : pwDisplay.textContent;
+      if(!txt){ alert('Nothing to copy'); return; }
+      navigator.clipboard.writeText(txt).then(()=>{ alert('Password copied to clipboard'); }).catch(()=>{ alert('Copy failed — permission?'); });
+    });
+
+    // download
+    downloadBtn.addEventListener('click', ()=>{
+      const arr = window._lastGenerated || (pwDisplay.textContent ? pwDisplay.textContent.split('\n') : []);
+      if(!arr || arr.length===0){ alert('Nothing to download'); return; }
+      const txt = arr.join('\n');
+      const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = passwords_${new Date().toISOString().slice(0,10)}.txt; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // UI wiring
+    lenEl.addEventListener('input', ()=>{ lenLabel.textContent = lenEl.value; });
+    generateBtn.addEventListener('click', generate);
+
+    // initial state
+    (function init(){
+      lenLabel.textContent = lenEl.value;
+      renderRecent();
+      // nice quick generate on first load
+      //generate();
+    })();
+  </script>
+</body>
+</html>
